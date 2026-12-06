@@ -1,0 +1,5 @@
+{
+    "python.terminal.useEnvFile": true,
+    "css.lint.unknownAtRules": "ignore",
+    "scss.lint.unknownAtRules": "ignore"
+}

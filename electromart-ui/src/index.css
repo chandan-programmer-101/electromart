@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+/* =========================================
+   ElectroMart - Design System & Custom Tokens
+   ========================================= */
+
+
+/* stylelint-disable at-rule-no-unknown */
+@theme {
+  /* ===== Font Family ===== */
+  --font-sans: "Poppins", "Inter", Arial, sans-serif;
+
+  /* ===== Brand & Navy Colors (ElectroMart Navy + Amber Theme) ===== */
+  --color-primary: #ff9f0a;
+  --color-primary-hover: #d97706;
+  --color-primary-light: #fbbf24;
+
+  --color-secondary: #041e42;
+  --color-secondary-hover: #0a2e5c;
+  --color-secondary-light: #1e40af;
+
+  --color-navy-950: #041e42;
+  --color-navy-900: #072448;
+  --color-navy-800: #0a2e5c;
+  --color-navy-700: #123b70;
+
+  /* ===== Backgrounds ===== */
+  --color-bg-light: #f8fafc;
+  --color-bg-soft: #f1f5f9;
+  --color-bg-dark: #041e42;
+
+  /* ===== Text Colors ===== */
+  --color-text-primary: #041e42;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-text-light: #94a3b8;
+
+  /* ===== Status & Special Colors ===== */
+  --color-success: #059669;
+  --color-success-light: #d1fae5;
+  --color-danger: #dc2626;
+  --color-danger-light: #fee2e2;
+  --color-warning: #f59e0b;
+  --color-warning-light: #fef3c7;
+  --color-info: #041e42;
+  --color-info-light: #fef3c7;
+
+  --color-sale: #ef4444;
+  --color-new: #ff9f0a;
+  --color-bestseller: #041e42;
+
+  /* ===== Custom Gradients ===== */
+  --background-image-gradient-primary: linear-gradient(135deg, #ff9f0a 0%, #ea580c 100%);
+  --background-image-gradient-hero: linear-gradient(135deg, #041e42 0%, #072448 55%, #0a2e5c 100%);
+  --background-image-gradient-purple-blue: linear-gradient(135deg, #041e42 0%, #ff9f0a 100%);
+  --background-image-gradient-sale: linear-gradient(135deg, #041e42 0%, #0a2e5c 65%, #f59e0b 100%);
+
+  /* ===== Custom Shadows ===== */
+  --shadow-blue: 0 8px 25px rgba(255, 159, 10, 0.25);
+  --shadow-purple: 0 8px 25px rgba(4, 30, 66, 0.25);
+
+  /* ===== Border Radius Overrides ===== */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+/* =========================================
+   Base Styles
+   ========================================= */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--color-bg-soft);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.625;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* =========================================
+   Reusable UI Components
+   ========================================= */
+
+@layer components {
+  /* ===== Buttons ===== */
+  .btn-primary {
+    @apply bg-primary text-white px-6 py-3 rounded-md shadow-blue transition-all duration-300 hover:bg-primary-hover hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-white px-6 py-3 rounded-md shadow-purple transition-all duration-300 hover:bg-secondary-hover hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  /* ===== Product Card ===== */
+  .product-card {
+    background-color: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    transition: all 300ms;
+  }
+
+  .product-card:hover {
+    transform: translateY(-0.25rem);
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1),
+      0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+
+  /* ===== Typography & Badges ===== */
+  .product-price {
+    @apply text-text-primary text-xl font-bold;
+  }
+
+  .product-sale {
+    @apply text-sale font-semibold;
+  }
+
+  /* ===== Sale Banner ===== */
+  .sale-banner {
+    @apply bg-gradient-sale text-white rounded-lg;
+  }
+
+  /* ===== Section Wrappers ===== */
+  .section-light {
+    @apply bg-bg-light;
+  }
+
+  .section-white {
+    @apply bg-white;
+  }
+
+  .section-dark {
+    @apply bg-bg-dark text-white;
+  }
+}

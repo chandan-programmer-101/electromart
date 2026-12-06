@@ -1,0 +1,19 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import "./index.css";
+import App from "./App.jsx";
+import { ShopProvider } from "./context/ShopContext.jsx";
+import { LanguageProvider } from "./context/LanguageContext.jsx";
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <BrowserRouter>
+      <ShopProvider>
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
+      </ShopProvider>
+    </BrowserRouter>
+  </StrictMode>
+);
