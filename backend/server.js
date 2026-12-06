@@ -31,6 +31,16 @@ app.get("/", (req, res) => {
   res.send("API is running...");
 });
 
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    res.status(500).json({ message: "Database connection failed" });
+  }
+});
+
 app.get("/api/test", (req, res) => {
   res.json({ message: "GET request received" });
 });
@@ -68,4 +78,8 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
