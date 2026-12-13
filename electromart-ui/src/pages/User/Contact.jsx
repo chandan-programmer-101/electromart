@@ -112,13 +112,13 @@ const Contact = () => {
                 <p className="mb-2 font-light leading-relaxed text-slate-600">Mon–Sat from 9am to 8pm.</p>
                 <div className="flex flex-wrap items-center gap-3">
                   <a
-                    href="tel:+919284573642"
+                    href="tel:+919270219478"
                     className="inline-flex items-center gap-1.5 text-base font-bold text-slate-900 transition-colors hover:text-[#D97706]"
                   >
-                    +91 9284573642
+                    +91 9270219478
                   </a>
                   <a
-                    href="https://wa.me/919284573642?text=Hi%20ElectroMart%2C%20I%20would%20like%20help%20with%20an%20inquiry."
+                    href="https://wa.me/919270219478?text=Hi%20ElectroMart%2C%20I%20would%20like%20help%20with%20an%20inquiry."
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"

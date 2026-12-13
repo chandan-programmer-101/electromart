@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { createProduct, updateProduct } from "../api/admin";
 import { clearProductCache, isProductOnDeal } from "../data/products";
 
-const CATEGORIES = ["mobile", "laptop", "audio", "fridge", "tv", "wearables"];
+const CATEGORIES = ["mobile", "laptop", "audio", "fridge", "tv"];
 
 const specsToText = (specs = {}) =>
   Object.entries(specs || {})

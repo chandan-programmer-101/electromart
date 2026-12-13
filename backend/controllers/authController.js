@@ -9,6 +9,55 @@ const OTP_TTL_MS = OTP_TTL_SECONDS * 1000;
 
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
 
+const getGoogleClientId = () =>
+  String(process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || "").trim();
+
+const verifyGoogleToken = async ({ credential, accessToken, expectedClientId }) => {
+  if (credential) {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+      { signal: AbortSignal.timeout(7000) }
+    );
+    if (!res.ok) return null;
+    const payload = await res.json().catch(() => null);
+    if (!payload || payload.aud !== expectedClientId) return null;
+    const isVerified = payload.email_verified === true || payload.email_verified === "true";
+    if (!isVerified || !payload.email || !payload.sub) return null;
+    return {
+      sub: String(payload.sub),
+      email: normalizeEmail(payload.email),
+      name: String(payload.name || "").trim(),
+    };
+  }
+
+  if (accessToken) {
+    const [infoRes, profileRes] = await Promise.all([
+      fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+        { signal: AbortSignal.timeout(7000) }
+      ),
+      fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(7000),
+      }),
+    ]);
+
+    if (!infoRes.ok || !profileRes.ok) return null;
+    const tokenInfo = await infoRes.json().catch(() => null);
+    const profile = await profileRes.json().catch(() => null);
+    const tokenAud = tokenInfo?.aud || tokenInfo?.azp;
+    if (!tokenInfo || tokenAud !== expectedClientId) return null;
+    if (!profile?.email_verified || !profile?.email || !profile?.sub) return null;
+    return {
+      sub: String(profile.sub),
+      email: normalizeEmail(profile.email),
+      name: String(profile.name || "").trim(),
+    };
+  }
+
+  return null;
+};
+
 const verifyOtpRecord = async (email, rawOtp, { consume = false } = {}) => {
   const code = String(rawOtp || "").trim();
   if (!code) {
@@ -166,7 +215,15 @@ export const login = async (req, res) => {
     const { password } = req.body;
 
     const user = await User.findOne({ email });
-    if (!user || !(await bcrypt.compare(password || "", user.passwordHash))) {
+    if (!user) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    if (!user.passwordHash) {
+      return res.status(400).json({
+        message: "This account uses Google Sign-In. Please click Continue with Google.",
+      });
+    }
+    if (!(await bcrypt.compare(password || "", user.passwordHash))) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
@@ -174,6 +231,55 @@ export const login = async (req, res) => {
   } catch (error) {
     console.error("login error:", error);
     res.status(500).json({ message: "Login failed" });
+  }
+};
+
+// GET /api/auth/google-config  → expose public Google OAuth Client ID if configured
+export const getGoogleConfig = (req, res) => {
+  const clientId = getGoogleClientId();
+  res.json({ enabled: Boolean(clientId), clientId });
+};
+
+// POST /api/auth/google  → sign in or register with Google OAuth token
+export const googleAuth = async (req, res) => {
+  try {
+    const expectedClientId = getGoogleClientId();
+    if (!expectedClientId) {
+      return res.status(503).json({
+        message: "Google Sign-In is not configured on the server yet (missing GOOGLE_CLIENT_ID).",
+      });
+    }
+
+    const { credential, accessToken } = req.body || {};
+    if (!credential && !accessToken) {
+      return res.status(400).json({ message: "Google token is required" });
+    }
+
+    const profile = await verifyGoogleToken({ credential, accessToken, expectedClientId });
+    if (!profile) {
+      return res.status(401).json({ message: "Google authentication failed. Please try again." });
+    }
+
+    let user = await User.findOne({ email: profile.email });
+    if (user) {
+      if (!user.googleId) {
+        user.googleId = profile.sub;
+        await user.save();
+      }
+    } else {
+      user = await User.create({
+        name: profile.name || profile.email.split("@")[0],
+        email: profile.email,
+        googleId: profile.sub,
+        authProvider: "google",
+        passwordHash: "",
+      });
+    }
+
+    res.json(sessionResponse(user));
+  } catch (error) {
+    console.error("googleAuth error:", error);
+    res.status(500).json({ message: "Google sign-in failed" });
   }
 };
 

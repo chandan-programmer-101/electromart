@@ -11,7 +11,7 @@ import { lookupPincode } from "../utils/pincode";
 import api from "../api/axios";
 
 // Apna real UPI ID yahan daalo. Isi par payment aayega.
-const MERCHANT_VPA = "yourname@upi";
+const MERCHANT_VPA = "chandanpandit9478@ibl";
 const MERCHANT_NAME = "ElectroMart";
 
 const paymentOptions = [
