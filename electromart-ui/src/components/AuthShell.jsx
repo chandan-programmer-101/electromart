@@ -32,85 +32,6 @@ const perks = [
   { Icon: Sparkles, title: "Smart Order Protection", text: "Live order tracking, easy 12h cancel & 7-day replacement" },
 ];
 
-let gsiScriptPromise = null;
-const loadGoogleGsiScript = () => {
-  if (typeof window === "undefined") return Promise.reject(new Error("Browser unavailable"));
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
-  if (gsiScriptPromise) return gsiScriptPromise;
-
-  gsiScriptPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-    if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => {
-        gsiScriptPromise = null;
-        reject(new Error("Failed to load Google Sign-In"));
-      }, { once: true });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      gsiScriptPromise = null;
-      reject(new Error("Failed to load Google Sign-In"));
-    };
-    document.head.appendChild(script);
-  });
-
-  return gsiScriptPromise;
-};
-
-function GoogleIcon() {
-  return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-      />
-    </svg>
-  );
-}
-
-function GoogleContinueSection({ onClick, disabled, loading }) {
-  return (
-    <div className="space-y-3 pt-1">
-      <div className="relative flex items-center">
-        <div className="grow border-t border-slate-200" />
-        <span className="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          or
-        </span>
-        <div className="grow border-t border-slate-200" />
-      </div>
-
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-3 text-sm font-bold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {loading ? <Loader2 size={16} className="animate-spin text-slate-500" /> : <GoogleIcon />}
-        <span>{loading ? "Connecting to Google..." : "Continue with Google"}</span>
-      </button>
-    </div>
-  );
-}
-
 export default function AuthShell({ mode = "login" }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -128,10 +49,6 @@ export default function AuthShell({ mode = "login" }) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState(
-    () => String(import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim()
-  );
   const [resendLeft, setResendLeft] = useState(0);
   const {
     secondsLeft: otpSecondsLeft,
@@ -148,22 +65,6 @@ export default function AuthShell({ mode = "login" }) {
     const t = setTimeout(() => setResendLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [resendLeft]);
-
-  useEffect(() => {
-    if (googleClientId) return undefined;
-    let active = true;
-    api
-      .get("/api/auth/google-config")
-      .then(({ data }) => {
-        if (active && data?.clientId) {
-          setGoogleClientId(String(data.clientId).trim());
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [googleClientId]);
 
   const request = async (action) => {
     setLoading(true);
@@ -214,72 +115,6 @@ export default function AuthShell({ mode = "login" }) {
       saveSession(data);
       navigate(redirectTo, { replace: true });
     });
-  };
-
-  const handleGoogleContinue = async () => {
-    setError("");
-    setInfo("");
-
-    let clientId = googleClientId;
-    if (!clientId) {
-      try {
-        const { data } = await api.get("/api/auth/google-config");
-        clientId = String(data?.clientId || "").trim();
-        if (clientId) setGoogleClientId(clientId);
-      } catch {
-        // Handled below if clientId remains empty
-      }
-    }
-
-    if (!clientId) {
-      setError(
-        "Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID in backend/.env or Vercel Environment Variables."
-      );
-      return;
-    }
-
-    setGoogleLoading(true);
-    try {
-      await loadGoogleGsiScript();
-      const tokenClient = window.google?.accounts?.oauth2?.initTokenClient({
-        client_id: clientId,
-        scope: "openid email profile",
-        callback: async (tokenResponse) => {
-          if (!tokenResponse?.access_token) {
-            setGoogleLoading(false);
-            setError("Google sign-in was not completed.");
-            return;
-          }
-          try {
-            const { data } = await api.post("/api/auth/google", {
-              accessToken: tokenResponse.access_token,
-            });
-            saveSession(data);
-            navigate(redirectTo, { replace: true });
-          } catch (err) {
-            setError(err.response?.data?.message || "Google sign-in failed");
-          } finally {
-            setGoogleLoading(false);
-          }
-        },
-        error_callback: (err) => {
-          setGoogleLoading(false);
-          if (err?.type && err.type !== "popup_closed") {
-            setError("Unable to open Google Sign-In popup. Please allow popups and try again.");
-          }
-        },
-      });
-
-      if (!tokenClient) {
-        setGoogleLoading(false);
-        setError("Google Sign-In could not be initialized.");
-        return;
-      }
-      tokenClient.requestAccessToken({ prompt: "select_account" });
-    } catch {
-      setGoogleLoading(false);
-      setError("Failed to load Google Sign-In. Check your internet connection and try again.");
-    }
   };
 
   // First-time signup step 1: validate fields & send Brevo email verification code
@@ -530,18 +365,12 @@ export default function AuthShell({ mode = "login" }) {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading}
+                disabled={loading}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#041E42] to-[#0A2E5C] py-3 text-sm font-bold text-white shadow-md shadow-[#041E42]/20 transition-all hover:-translate-y-0.5 hover:from-[#FF9F0A] hover:to-[#EA580C] hover:text-[#041E42] hover:shadow-lg hover:shadow-amber-500/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && <Loader2 size={16} className="animate-spin" />}
                 <span>{loading ? "Signing in..." : "Login to Account"}</span>
               </button>
-
-              <GoogleContinueSection
-                onClick={handleGoogleContinue}
-                disabled={loading || googleLoading}
-                loading={googleLoading}
-              />
 
               <p className="pt-1 text-center text-xs text-slate-500">
                 New to ElectroMart?{" "}
@@ -644,19 +473,13 @@ export default function AuthShell({ mode = "login" }) {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading}
+                disabled={loading}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF9F0A] to-[#EA580C] py-3 text-sm font-bold text-white shadow-md shadow-amber-500/25 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-500/35 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading && <Loader2 size={16} className="animate-spin" />}
                 <span>{loading ? "Sending verification code..." : "Continue & Verify Email"}</span>
                 {!loading && <ArrowRight size={16} />}
               </button>
-
-              <GoogleContinueSection
-                onClick={handleGoogleContinue}
-                disabled={loading || googleLoading}
-                loading={googleLoading}
-              />
 
               <p className="pt-1 text-center text-xs text-slate-500">
                 Already have an account?{" "}
